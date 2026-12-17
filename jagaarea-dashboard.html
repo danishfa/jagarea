@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JagaArea — Single Zone & RFID Perimeter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      height: 100%;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: #FAFAFA;
+      color: #18181B;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      padding: 14px 18px;
+      gap: 12px;
+      overflow: hidden;
+    }
+    @media (max-width: 900px) {
+      body {
+        height: auto;
+        overflow-y: auto;
+      }
+    }
+    .font-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .neo-card {
+      border: 2.5px solid #18181B;
+      border-radius: 16px;
+      box-shadow: 4px 4px 0px #18181B;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .neo-btn {
+      border: 2px solid #18181B;
+      border-radius: 10px;
+      box-shadow: 2px 2px 0px #18181B;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .neo-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px #18181B;
+    }
+    .neo-badge {
+      border: 2px solid #18181B;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 0.72rem;
+      padding: 3px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .header-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ws-input {
+      border: 2px solid #18181B;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #FFF;
+      width: 195px;
+      outline: none;
+    }
+    /* Telegram Config Bar */
+    .tg-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #E0E7FF;
+      border: 2px solid #18181B;
+      border-radius: 12px;
+      padding: 8px 12px;
+      flex-shrink: 0;
+    }
+    .tg-input {
+      border: 2px solid #18181B;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #FFF;
+      outline: none;
+    }
+    /* Bento Grid */
+    .bento-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: 1.15fr 0.85fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) {
+      .bento-grid {
+        display: flex;
+        flex-direction: column;
+      }
+    }
+    .col-status { grid-column: span 5; background: #DDD6FE; justify-content: space-between; }
+    .col-status.intruder { background: #FCA5A5; }
+    .col-rfid   { grid-column: span 3; background: #BAE6FD; justify-content: space-between; }
+    .col-log    { grid-column: span 4; background: #FEF9C3; }
+    .col-cam    { grid-column: span 5; background: #FFFFFF; }
+    .col-tts    { grid-column: span 7; background: #BBF7D0; justify-content: space-between; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .status-main {
+      margin: auto 0;
+    }
+    .status-title {
+      font-size: 1.85rem;
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+    .status-desc {
+      font-size: 0.85rem;
+      color: #27272A;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .rfid-box {
+      background: #FFF;
+      border: 2px solid #18181B;
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    /* Fixed & Scrollable Log Box */
+    .log-container {
+      flex: 1;
+      min-height: 0;
+      max-height: 100%;
+      margin-top: 8px;
+      background: #FFF;
+      border: 2px solid #18181B;
+      border-radius: 12px;
+      padding: 8px 10px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      font-size: 0.75rem;
+      line-height: 1.45;
+    }
+    @media (max-width: 900px) {
+      .log-container {
+        height: 200px;
+        max-height: 200px;
+        flex: none;
+      }
+    }
+    .log-container::-webkit-scrollbar {
+      width: 7px;
+    }
+    .log-container::-webkit-scrollbar-track {
+      background: #F4F4F5;
+      border-radius: 8px;
+    }
+    .log-container::-webkit-scrollbar-thumb {
+      background: #18181B;
+      border-radius: 8px;
+    }
+    .log-item {
+      padding: 2px 0;
+      border-bottom: 1px dashed #E4E4E7;
+      word-break: break-word;
+    }
+    /* Camera Area */
+    .cam-wrap {
+      flex: 1;
+      min-height: 0;
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .media-box {
+      background: #18181B;
+      border: 2px solid #18181B;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #A1A1AA;
+      font-size: 0.72rem;
+      text-align: center;
+      padding: 6px;
+      min-height: 110px;
+    }
+    .media-box video, .media-box img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    /* TTS & Soundboard */
+    .tts-textarea {
+      width: 100%;
+      border: 2px solid #18181B;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #FFF;
+      resize: none;
+      height: 54px;
+      outline: none;
+      margin: 8px 0;
+    }
+    .text-red { color: #DC2626; font-weight: 700; }
+    .text-green { color: #15803D; font-weight: 700; }
+    .text-blue { color: #1D4ED8; font-weight: 700; }
+    .text-amber { color: #B45309; font-weight: 700; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <span class="header-title">🛡️ JagaArea</span>
+      <span class="neo-badge" style="background:#FDE047;">Single Zone (D1) • RFID RC522</span>
+      <span id="wsBadge" class="neo-badge" style="background:#FECACA;">● WS TERPUTUS</span>
+    </div>
+
+    <div class="header-controls">
+      <input id="wsUrl" class="ws-input font-mono" value="ws://jagaarea.local:81" placeholder="ws://jagaarea.local:81">
+      <button onclick="connectWS()" class="neo-btn" style="background:#FFFFFF; padding:6px 12px; font-size:0.8rem;">🔌 Hubungkan WS</button>
+      <button onclick="resetSystem()" class="neo-btn" style="background:#FFFFFF; padding:6px 12px; font-size:0.8rem;">↺ Reset</button>
+      <button onclick="toggleTgBar()" class="neo-btn" style="background:#E0E7FF; padding:6px 10px; font-size:0.8rem;">⚙️ Telegram</button>
+    </div>
+  </header>
+
+  <!-- Panel Konfigurasi Telegram (Tersimpan Lokal di Browser) -->
+  <div id="tgConfigBar" class="tg-bar hidden">
+    <span style="font-size:0.78rem; font-weight:800;">🤖 Bot Telegram (LocalStorage):</span>
+    <input id="tgTokenInput" type="password" class="tg-input font-mono" style="width:240px;" placeholder="Bot Token (dari @BotFather)">
+    <input id="tgChatInput" type="text" class="tg-input font-mono" style="width:150px;" placeholder="Chat ID (contoh: -100...)">
+    <button onclick="saveTelegramConfig()" class="neo-btn" style="background:#BBF7D0; padding:4px 12px; font-size:0.75rem;">💾 Simpan</button>
+  </div>
+
+  <!-- Main Bento Grid -->
+  <div class="bento-grid">
+
+    <!-- Status Perimeter -->
+    <div id="statusCard" class="neo-card col-status">
+      <div class="card-top">
+        <span class="neo-badge" style="background:#FFFFFF;">ZONA 1 • PINTU UTAMA</span>
+        <span id="clock" class="font-mono" style="font-size:0.75rem; font-weight:700; background:#FFF; border:2px solid #18181B; border-radius:8px; padding:2px 8px;">--:--:-- WIB</span>
+      </div>
+
+      <div class="status-main">
+        <div id="statusTitle" class="status-title">✅ AMAN — SIAGA</div>
+        <div id="statusDesc" class="status-desc">Garis infrared utuh. Menunggu sinyal sensor LDR atau kartu RFID penghuni.</div>
+      </div>
+
+      <div class="btn-row">
+        <button onclick="captureAndSend('📸 Jepret Manual dari Dashboard')" class="neo-btn" style="background:#18181B; color:#FFF; padding:8px 14px; font-size:0.8rem;">📸 Jepret & Telegram</button>
+        <button onclick="handleIntruderEvent(true)" class="neo-btn" style="background:#FDE047; padding:8px 14px; font-size:0.8rem;">⚡ Tes Simulasi Intrusi</button>
+      </div>
+    </div>
+
+    <!-- RFID Entry Delay -->
+    <div class="neo-card col-rfid">
+      <div class="card-top">
+        <span class="neo-badge" style="background:#FFFFFF;">RFID RC522</span>
+        <span class="font-mono" style="font-size:0.7rem; font-weight:700;">ENTRY DELAY</span>
+      </div>
+
+      <div class="status-main">
+        <div id="rfidTitle" style="font-size:1.25rem; font-weight:800; margin-bottom:4px;">Terkunci (Siaga)</div>
+        <div id="rfidDesc" style="font-size:0.78rem; color:#27272A;">Tap kartu/koin penghuni untuk jeda 20 detik tanpa alarm.</div>
+      </div>
+
+      <div class="rfid-box">
+        <div>
+          <div class="font-mono" style="font-size:0.65rem; color:#52525B;">SISA JEDA</div>
+          <div id="bypassTimer" class="font-mono" style="font-size:1.3rem; font-weight:800;">00 dtk</div>
+        </div>
+        <span id="rfidLastUid" class="neo-badge font-mono" style="background:#F3E8FF;">UID: -</span>
+      </div>
+    </div>
+
+    <!-- Log Real-Time (Fixed Height + Scrollbar Khusus) -->
+    <div class="neo-card col-log">
+      <div class="card-top">
+        <span class="neo-badge" style="background:#FFFFFF;">LOG REAL-TIME & BOT</span>
+        <button onclick="document.getElementById('logList').innerHTML=''" style="background:none; border:none; font-size:0.75rem; font-weight:700; text-decoration:underline; cursor:pointer;">Bersihkan</button>
+      </div>
+      <div id="logList" class="log-container font-mono">
+        <div class="log-item">[Sistem] Siap. Klik Hubungkan WS atau Aktifkan Kamera.</div>
+      </div>
+    </div>
+
+    <!-- Kamera & Bukti Tangkapan -->
+    <div class="neo-card col-cam">
+      <div class="card-top">
+        <span class="neo-badge" style="background:#FEF08A;">KAMERA & BUKTI TANGKAPAN</span>
+        <button id="btnCam" onclick="startCamera()" class="neo-btn" style="background:#BBF7D0; padding:4px 10px; font-size:0.75rem;">📷 Aktifkan Kamera</button>
+      </div>
+      <div class="cam-wrap">
+        <div class="media-box">
+          <video id="webcam" autoplay playsinline class="hidden"></video>
+          <span id="camPlaceholder">Kamera Live Belum Aktif</span>
+        </div>
+        <div class="media-box">
+          <img id="lastSnapshot" class="hidden" alt="Bukti Terakhir">
+          <span id="snapPlaceholder">Belum Ada Tangkapan</span>
+        </div>
+      </div>
+      <canvas id="canvas" class="hidden"></canvas>
+    </div>
+
+    <!-- Teguran Suara & Soundboard -->
+    <div class="neo-card col-tts">
+      <div class="card-top">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="neo-badge" style="background:#FFFFFF;">TEGURAN SUARA (TTS ID)</span>
+          <select id="voiceGender" class="neo-btn" style="background:#FFF; padding:3px 8px; font-size:0.75rem;">
+            <option value="gadis">Suara: Gadis (ID)</option>
+            <option value="ardi">Suara: Ardi (ID)</option>
+          </select>
+        </div>
+        <label class="neo-badge" style="background:#FFF; cursor:pointer;">
+          <input type="checkbox" id="autoSpeak" checked> Auto-Tegur saat Intrusi
+        </label>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center;">
+        <textarea id="ttsText" class="tts-textarea">Perhatian! Anda memasuki area terpantau kamera kos. Segera tinggalkan lokasi!</textarea>
+        <button onclick="speakIndonesian()" class="neo-btn" style="background:#18181B; color:#FFF; height:54px; padding:0 16px; font-size:0.82rem; flex-shrink:0;">🗣️ Siarkan</button>
+      </div>
+
+      <div class="btn-row">
+        <button onclick="speakIndonesian('Permisi, paket harap diletakkan di rak depan gerbang. Terima kasih.')" class="neo-btn" style="background:#FFF; padding:5px 10px; font-size:0.75rem;">📦 Sapa Kurir</button>
+        <button onclick="speakIndonesian('Peringatan keras! Wajah Anda sudah terekam kamera dan dikirim ke pemilik kos.')" class="neo-btn" style="background:#FDE047; padding:5px 10px; font-size:0.75rem;">⚠️ Peringatan Keras</button>
+        <button onclick="playSiren()" class="neo-btn" style="background:#FCA5A5; padding:5px 10px; font-size:0.75rem;">🚨 Sirine Darurat</button>
+        <input type="file" id="mp3Input" accept="audio/*" class="hidden" onchange="playCustomMp3(event)">
+        <button onclick="document.getElementById('mp3Input').click()" class="neo-btn" style="background:#E0E7FF; padding:5px 10px; font-size:0.75rem;">🎵 Putar MP3</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ================= KONFIGURASI TELEGRAM =================
+    // Kosongkan agar aman di-upload ke GitHub. Isi melalui tombol "⚙️ Telegram" di UI.
+    let BOT_TOKEN = localStorage.getItem("jagaarea_tg_token") || "";
+    let CHAT_ID   = localStorage.getItem("jagaarea_tg_chat") || "";
+    // ========================================================
+
+    let ws = null;
+    let countdownInterval = null;
+    let lastUpdateId = 0;
+
+    // Muat pengaturan tersimpan
+    const savedWs = localStorage.getItem("jagaarea_ws_url");
+    if (savedWs) document.getElementById("wsUrl").value = savedWs;
+    document.getElementById("tgTokenInput").value = BOT_TOKEN;
+    document.getElementById("tgChatInput").value = CHAT_ID;
+
+    function toggleTgBar() {
+      document.getElementById("tgConfigBar").classList.toggle("hidden");
+    }
+
+    function saveTelegramConfig() {
+      BOT_TOKEN = document.getElementById("tgTokenInput").value.trim();
+      CHAT_ID   = document.getElementById("tgChatInput").value.trim();
+      localStorage.setItem("jagaarea_tg_token", BOT_TOKEN);
+      localStorage.setItem("jagaarea_tg_chat", CHAT_ID);
+      addLog("Konfigurasi Telegram disimpan di browser (LocalStorage).", "text-green");
+      toggleTgBar();
+      pollTelegram();
+    }
+
+    // Jam WIB Real-time
+    setInterval(() => {
+      document.getElementById("clock").innerText = new Date().toLocaleTimeString("id-ID") + " WIB";
+    }, 1000);
+
+    function addLog(msg, cls = "") {
+      const box = document.getElementById("logList");
+      const time = new Date().toLocaleTimeString("id-ID");
+      const div = document.createElement("div");
+      div.className = "log-item " + cls;
+      div.innerText = `[${time}] ${msg}`;
+      box.prepend(div);
+      while (box.children.length > 60) {
+        box.removeChild(box.lastChild);
+      }
+    }
+
+    // Koneksi WebSocket Lokal ke ESP8266
+    function connectWS() {
+      const url = document.getElementById("wsUrl").value.trim();
+      localStorage.setItem("jagaarea_ws_url", url);
+      if (ws) { try { ws.close(); } catch (e) {} }
+
+      addLog(`Menghubungkan ke ${url}...`);
+      try {
+        ws = new WebSocket(url);
+      } catch (e) {
+        addLog("URL WebSocket tidak valid: " + e.message, "text-red");
+        return;
+      }
+
+      ws.onopen = () => {
+        const badge = document.getElementById("wsBadge");
+        badge.innerText = "● WS TERHUBUNG (0-DELAY)";
+        badge.style.background = "#BBF7D0";
+        addLog("Terhubung ke ESP8266 via WebSocket Lokal!", "text-green");
+      };
+
+      ws.onclose = () => {
+        const badge = document.getElementById("wsBadge");
+        badge.innerText = "● WS TERPUTUS";
+        badge.style.background = "#FECACA";
+        addLog("Koneksi WebSocket terputus.", "text-red");
+      };
+
+      ws.onerror = () => {
+        addLog("Gagal konek WS. Pastikan IP ESP8266 benar & aktif.", "text-red");
+      };
+
+      ws.onmessage = (event) => {
+        const msg = String(event.data || "").trim();
+        const parts = msg.split("|");
+
+        if (parts[0] === "TRIGGER") {
+          handleIntruderEvent(false);
+        } else if (parts[0] === "RFID_OK") {
+          startBypassCountdown(parseInt(parts[2] || "20"), parts[1] || "-");
+        } else if (parts[0] === "RFID_DENIED") {
+          addLog(`PERINGATAN: Kartu RFID tidak terdaftar (${parts[1]})!`, "text-amber");
+        } else if (parts[0] === "STATUS") {
+          const rem = parseInt(parts[1] || "0");
+          if (rem > 0) startBypassCountdown(rem, "AKTIF");
+        }
+      };
+    }
+
+    // Kamera Webcam
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const video = document.getElementById("webcam");
+        video.srcObject = stream;
+        video.classList.remove("hidden");
+        document.getElementById("camPlaceholder").classList.add("hidden");
+        document.getElementById("btnCam").innerText = "✅ Kamera Aktif";
+        addLog("Kamera pengawas aktif.", "text-green");
+      } catch (err) {
+        addLog("Gagal akses kamera: " + err.message, "text-red");
+      }
+    }
+
+    // TTS Bahasa Indonesia Fasih (Split per 160 karakter)
+    function speakIndonesian(customText = null) {
+      const rawText = (customText || document.getElementById("ttsText").value).trim();
+      if (!rawText) return;
+
+      addLog(`Menyiarkan TTS (ID): "${rawText}"`, "text-blue");
+      const chunks = rawText.match(/.{1,160}(\s|$)/g) || [rawText];
+      const gender = document.getElementById("voiceGender").value;
+      const rate = gender === "ardi" ? 0.92 : 1.02;
+
+      let idx = 0;
+      function playNextChunk() {
+        if (idx >= chunks.length) return;
+        const q = encodeURIComponent(chunks[idx].trim());
+        const audio = new Audio(`https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=${q}`);
+        audio.playbackRate = rate;
+        audio.onended = () => { idx++; playNextChunk(); };
+        audio.onerror = () => {
+          if ("speechSynthesis" in window) {
+            const u = new SpeechSynthesisUtterance(chunks[idx]);
+            u.lang = "id-ID";
+            u.rate = rate;
+            window.speechSynthesis.speak(u);
+          }
+        };
+        audio.play().catch(e => addLog("Klik halaman sekali untuk izin audio: " + e.message, "text-amber"));
+      }
+      playNextChunk();
+    }
+
+    // Sirine Web Audio API
+    function playSiren() {
+      addLog("Membunyikan sirine peringatan!", "text-red");
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      gain.gain.value = 0.35;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+      osc.frequency.setValueAtTime(650, now);
+      osc.frequency.linearRampToValueAtTime(1250, now + 0.5);
+      osc.frequency.linearRampToValueAtTime(650, now + 1.0);
+      osc.frequency.linearRampToValueAtTime(1250, now + 1.5);
+      osc.start(now);
+      osc.stop(now + 1.6);
+    }
+
+    // Putar File MP3 Lokal dengan Gain Boost
+    function playCustomMp3(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const audio = new Audio(url);
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaElementSource(audio);
+      const gain = ctx.createGain();
+      gain.gain.value = 3.0;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      audio.play();
+      addLog(`Memutar audio kustom: ${file.name}`, "text-blue");
+    }
+
+    // Jepret & Kirim Foto + Tombol Kontrol ke Telegram
+    async function captureAndSend(captionText = "🚨 PERINGATAN PERIMETER [ZONA 1 - PINTU UTAMA]") {
+      const video = document.getElementById("webcam");
+      if (video.classList.contains("hidden") || !video.videoWidth) {
+        addLog("Kamera belum aktif, melewati pengiriman foto.", "text-amber");
+        return;
+      }
+
+      const canvas = document.getElementById("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+
+      const snapImg = document.getElementById("lastSnapshot");
+      snapImg.src = canvas.toDataURL("image/jpeg", 0.85);
+      snapImg.classList.remove("hidden");
+      document.getElementById("snapPlaceholder").classList.add("hidden");
+
+      if (!BOT_TOKEN || !CHAT_ID) {
+        addLog("Foto tersimpan lokal (Isi Token & Chat ID di menu ⚙️ Telegram).", "text-amber");
+        return;
+      }
+
+      canvas.toBlob(async (blob) => {
+        const fd = new FormData();
+        fd.append("chat_id", CHAT_ID);
+        fd.append("photo", blob, "jagaarea.jpg");
+        fd.append("caption", captionText + "\nWaktu: " + new Date().toLocaleTimeString("id-ID") + " WIB");
+        fd.append("reply_markup", JSON.stringify({
+          inline_keyboard: [[
+            { text: "🗣️ Tegur Suara", callback_data: "cmd_tegur" },
+            { text: "🚨 Sirine", callback_data: "cmd_sirine" },
+            { text: "📸 Jepret Lagi", callback_data: "cmd_jepret" }
+          ]]
+        }));
+
+        try {
+          const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, { method: "POST", body: fd });
+          if (res.ok) addLog("Foto bukti & tombol kontrol terkirim ke Telegram!", "text-green");
+          else addLog("Gagal kirim ke Telegram (cek Token/Chat ID).", "text-red");
+        } catch (err) {
+          addLog("Eror jaringan Telegram: " + err.message, "text-red");
+        }
+      }, "image/jpeg", 0.85);
+    }
+
+    // Event Intrusi
+    function handleIntruderEvent(isManual = false) {
+      const card = document.getElementById("statusCard");
+      card.classList.add("intruder");
+      document.getElementById("statusTitle").innerText = "🚨 INTRUSI TERDETEKSI!";
+      document.getElementById("statusDesc").innerText = isManual
+        ? "Simulasi intrusi dijalankan manual dari dashboard."
+        : "Garis sensor Pintu Utama terpotong tanpa kartu RFID!";
+      addLog(isManual ? "SIMULASI: Intrusi dipicu manual." : "ALARM! Garis sensor terpotong tanpa akses RFID.", "text-red");
+
+      captureAndSend(isManual ? "⚡ TES SIMULASI INTRUSI [ZONA 1]" : "🚨 INTRUSI TERDETEKSI [ZONA 1 - PINTU UTAMA]");
+      if (document.getElementById("autoSpeak").checked) {
+        speakIndonesian();
+      }
+    }
+
+    function resetSystem() {
+      const card = document.getElementById("statusCard");
+      card.classList.remove("intruder");
+      document.getElementById("statusTitle").innerText = "✅ AMAN — SIAGA";
+      document.getElementById("statusDesc").innerText = "Garis infrared utuh. Menunggu sinyal sensor LDR atau kartu RFID penghuni.";
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send("RESET");
+      }
+      addLog("Status sistem di-reset ke SIAGA.");
+    }
+
+    // Timer Entry Delay RFID
+    function startBypassCountdown(seconds, uid) {
+      clearInterval(countdownInterval);
+      let rem = seconds;
+      document.getElementById("rfidTitle").innerText = "✅ Akses Penghuni";
+      document.getElementById("rfidDesc").innerText = "Sensor LDR dinonaktifkan sementara untuk penghuni masuk.";
+      document.getElementById("rfidLastUid").innerText = "UID: " + uid;
+      addLog(`RFID Valid (${uid}) — Entry Delay ${rem} detik aktif.`, "text-green");
+
+      countdownInterval = setInterval(() => {
+        document.getElementById("bypassTimer").innerText = (rem < 10 ? "0" : "") + rem + " dtk";
+        if (rem <= 0) {
+          clearInterval(countdownInterval);
+          document.getElementById("rfidTitle").innerText = "Terkunci (Siaga)";
+          document.getElementById("rfidDesc").innerText = "Tap kartu/koin penghuni untuk jeda 20 detik tanpa alarm.";
+          addLog("Entry Delay selesai. Perimeter kembali siaga.");
+        }
+        rem--;
+      }, 1000);
+    }
+
+    // Polling Perintah & Tombol Cepat dari Grup Telegram
+    async function pollTelegram() {
+      if (!BOT_TOKEN || !CHAT_ID) return;
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdateId + 1}&timeout=10`);
+        const data = await res.json();
+        if (data.ok && data.result.length > 0) {
+          for (const item of data.result) {
+            lastUpdateId = item.update_id;
+            if (item.callback_query) {
+              const cb = item.callback_query.data;
+              fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery?callback_query_id=${item.callback_query.id}`);
+              if (cb === "cmd_tegur") speakIndonesian();
+              else if (cb === "cmd_sirine") playSiren();
+              else if (cb === "cmd_jepret") captureAndSend("📸 Tangkapan Ulang atas Permintaan Telegram");
+            } else if (item.message && item.message.text) {
+              const txt = item.message.text.trim();
+              if (txt.startsWith("/suara ")) {
+                speakIndonesian(txt.replace("/suara ", ""));
+              } else if (txt === "/jepret") {
+                captureAndSend("📸 Tangkapan Kamera (/jepret)");
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      setTimeout(pollTelegram, 1500);
+    }
+    if (BOT_TOKEN && CHAT_ID) pollTelegram();
+  </script>
+</body>
+</html>
